@@ -22,9 +22,13 @@ module scheduler_tb #(parameter P0 = 12000, S0 = 0);
   initial begin
     repeat (3) @(negedge clk); rst = 0;
     while (!(n0 + drop0 == 33 && n1 + drop1 == 4) && cyc < 1000000) @(negedge clk);
-    $display("RTL EDF  makespan=%0d cycles  dropped: lenet=%0d smallcnn=%0d", cyc, drop0, drop1);
+    if (cyc >= 1000000 || (n0 + drop0) != 33 || (n1 + drop1) != 4 || n0 == 0 || n1 == 0)
+      $fatal(1, "Scheduler incomplete: done=%0d/%0d drop=%0d/%0d cycles=%0d",
+             n0, n1, drop0, drop1, cyc);
+    $display("RTL scheduler  makespan=%0d cycles  dropped: lenet=%0d smallcnn=%0d", cyc, drop0, drop1);
     $display("  lenet    avg latency=%0d max=%0d misses=%0d/%0d", s0/n0, x0, m0, n0);
     $display("  smallcnn avg latency=%0d max=%0d misses=%0d/%0d", s1/n1, x1, m1, n1);
+    $display("PASS: scheduler completed all expected arrivals");
     $finish;
   end
 endmodule
