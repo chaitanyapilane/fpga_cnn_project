@@ -1,0 +1,25 @@
+name: Artix-7 accelerator RTL regression
+on:
+  push:
+    branches:
+      - fix/artix7-registered-mac-20261209
+  pull_request:
+    paths:
+      - "rtl/**"
+      - "tb/**"
+      - "scripts/verify_artix7.sh"
+      - ".github/workflows/artix7-regression.yml"
+  workflow_dispatch:
+
+jobs:
+  verilog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y iverilog
+      - name: Execute complete Artix-7 testbench suite
+        run: bash scripts/verify_artix7.sh
