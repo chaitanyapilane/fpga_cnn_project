@@ -24,3 +24,14 @@ report_timing_summary -file "$reports/timing_summary.txt"
 report_power -file "$reports/power_estimate.txt"
 puts "Bitstream: [get_property DIRECTORY [get_runs impl_1]]/pynq_z2_demo_top.bit"
 puts "Reports: $reports"
+# Bitstream generation alone does not guarantee setup timing closure.
+set paths [get_timing_paths -delay_type max -max_paths 1]
+if {[llength $paths] == 0} {
+    error "No setup timing paths returned; inspect timing_summary.txt before programming."
+}
+set wns [get_property SLACK [lindex $paths 0]]
+puts "Worst setup slack: $wns ns"
+if {$wns < 0.0} {
+    error "Timing signoff FAILED (WNS=$wns ns). Bitstream exists, but the clock target is not met; inspect timing_summary.txt."
+}
+puts "Timing signoff PASS: worst setup slack is nonnegative."
