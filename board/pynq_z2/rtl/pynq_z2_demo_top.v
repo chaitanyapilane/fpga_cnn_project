@@ -10,13 +10,37 @@ module pynq_z2_demo_top #(
   input wire btn_reset,
   output wire [3:0] led
 );
-  // Board reset button is asynchronous to the 125-MHz PL reference clock.
+  // Physical implementation runs the compute logic at 100 MHz using the
+  // 125-MHz PL oscillator. The behavioral simulation bypasses the MMCM.
+  wire clk_core;
+  wire mmcm_locked;
+`ifdef SYNTHESIS
+  wire mmcm_clk, mmcm_fb_raw, mmcm_fb;
+  MMCME2_BASE #(
+    .CLKIN1_PERIOD(8.0), .CLKFBOUT_MULT_F(8.0),
+    .DIVCLK_DIVIDE(1), .CLKOUT0_DIVIDE_F(10.0),
+    .CLKOUT0_DUTY_CYCLE(0.5), .CLKOUT0_PHASE(0.0),
+    .CLKFBOUT_PHASE(0.0)
+  ) clock_mgr (
+    .CLKIN1(clk125), .CLKFBIN(mmcm_fb), .RST(btn_reset),
+    .PWRDWN(1'b0), .CLKFBOUT(mmcm_fb_raw),
+    .CLKOUT0(mmcm_clk), .LOCKED(mmcm_locked)
+  );
+  BUFG feedback_buf (.I(mmcm_fb_raw), .O(mmcm_fb));
+  BUFG core_buf (.I(mmcm_clk), .O(clk_core));
+`else
+  assign clk_core = clk125;
+  assign mmcm_locked = 1'b1;
+`endif
+
+  // Synchronize the active-high reset and keep reset asserted until lock.
   (* ASYNC_REG = "TRUE" *) reg [2:0] reset_sync = 3'b111;
-  always @(posedge clk125) reset_sync <= {reset_sync[1:0], btn_reset};
+  always @(posedge clk_core)
+    reset_sync <= {reset_sync[1:0], btn_reset || !mmcm_locked};
   wire rst = reset_sync[2];
 
   reg [25:0] heartbeat = 0;
-  always @(posedge clk125)
+  always @(posedge clk_core)
     if (rst) heartbeat <= 0;
     else heartbeat <= heartbeat + 1'b1;
 
@@ -52,7 +76,7 @@ module pynq_z2_demo_top #(
 
     wire [13:0] addr = m_addr[g*14 +: 14];
     reg [127:0] rd_a, rd_w;
-    always @(posedge clk125) begin
+    always @(posedge clk_core) begin
       if (m_job[g]) begin
         rd_a <= (addr < NB*BB) ? small_a[addr] : 128'b0;
         rd_w <= (addr < NB*BB) ? small_w[addr] : 128'b0;
@@ -141,7 +165,7 @@ module pynq_z2_demo_top #(
   wire missed_b_next = dbg_smallcnn_deadline_missed ||
                        (finish_b && (dbg_cycle - ARR_B > DL_B));
 
-  always @(posedge clk125) begin
+  always @(posedge clk_core) begin
     if (rst) begin
       dbg_cycle <= 0;
       dbg_makespan <= 0;
