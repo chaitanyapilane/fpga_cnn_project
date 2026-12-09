@@ -21,7 +21,7 @@ module layer_tb;
   initial begin
     if (!$value$plusargs("NOUT=%d", nout) || !$value$plusargs("BEATS=%d", beats) ||
         !$value$plusargs("FA=%s", fa) || !$value$plusargs("FW=%s", fw) ||
-        !$value$plusargs("FE=%s", fe)) begin $display("missing plusargs"); $finish; end
+        !$value$plusargs("FE=%s", fe)) begin $fatal(1, "missing required NOUT/BEATS/FA/FW/FE plusargs"); end
     $readmemh(fa, ma); $readmemh(fw, mw); $readmemh(fe, me);
     repeat (3) @(negedge clk); rst = 0;
     for (o = 0; o < nout; o = o + 1)
