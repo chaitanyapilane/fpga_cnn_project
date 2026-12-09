@@ -114,9 +114,47 @@ eligibility flags while preserving the original release cycles and EDF
 priority. Testbenches assert no dispatch occurs before its arrival cycle,
 including parameterized 0/1/staggered release times.
 
-The **registered-dispatcher** revision has not yet been rerun in Vivado.
-A third clean synthesis, then a fully integrated and routed board build,
-are necessary before claiming 100 MHz timing closure.
+The **registered-dispatcher** revision was subsequently rerun in Vivado.
+The third clean synthesis meets the specified **100 MHz post-synthesis
+internal clock timing** constraint. Final physical place-and-route/board
+implementation is still required before claiming actual FPGA timing closure.
+
+## Third Vivado 2026.1 OOC synthesis — registered EDF dispatcher (Dec. 9, 2026)
+
+User-supplied reports from Vivado 2026.1 for `xc7a100tcsg324-1` at
+10.000 ns clock period (`Artix7_Reports_v3`):
+
+| Metric | Original 3-stage | Six-stage v2 | Registered EDF v3 |
+|---|---:|---:|---:|
+| Setup WNS (ns) | -9.216 | -1.199 | **+0.109** |
+| Setup TNS (ns) | -620.595 | -42.038 | **0.000** |
+| Setup failing endpoints | 133 | 55 | **0 / 5503** |
+| Worst hold slack (ns) | 0.237 | 0.202 | **+0.202** |
+| Slice LUTs | 5561 | 504 | **521** |
+| Slice registers | 1670 | 583 | **584** |
+| DSP48E1 | 4 | 96 | **96** |
+| Block RAM tiles | 0 | 0 | **0** |
+
+Vivado reports: "All user specified timing constraints are met."
+The registered eligibility change removed the prior `now_reg` to
+`cbeat_reg` worst path. New worst path is
+`cbeat_reg[2]/C` -> `m_addr1__2/A[2]` (DSP48E1),
+through address-generation combinational logic; 10 logic levels,
+9.445 ns estimated data delay (2.486 ns logic, 6.959 ns estimated
+route). The small +0.109 ns margin is **not** a routed timing guarantee.
+
+Unchanged constraints/limitations: 1,025 input ports without input
+delay and 240 output ports without output delay in this standalone
+OOC core. DRC contains 229 **warnings**, not fatal violations:
+CFGBVS-1 (1), DPIP-1 (188), DPOP-1 (4), DPOP-2 (36).
+The wide top-level ports are not bonded to physical device pins;
+no realistic on-board activation/weight memory interface, constraints
+or post-route bitstream is included. DSP/other resource inference is
+Vivado 2026.1 and specific to this OOC configuration.
+
+Next steps: use a realistic block-memory or streamed board wrapper
+and physical XDC, run fully constrained place and route, and compare
+post-route WNS/TNS and exact inference against test vectors.
 
 The OOC report still contains 1,025 ports with no input delay and 240
 ports without output delay. DRC: 229 warnings (CFGBVS-1:1, DSP input
@@ -126,8 +164,8 @@ a real board-level integration.
 
 ## Outstanding items: DO NOT claim a completed FPGA board implementation
 
-1. Obtain new Vivado 2026.1 synthesis timing/utilization and report
-   the inferred DSP/LUT utilization for the revised RTL.
+1. **Completed:** Vivado 2026.1 synthesized 100 MHz clock constraint;
+   report WNS +0.109ns and TNS 0.000ns, 521 LUT, 584 FF, 96 DSP48E1.
 2. Build an appropriate Nexys 4 board wrapper, memory interface and physical
    XDC pin constraints (there are more top-level data ports than board pins).
 3. Run place, route, DRC and post-route timing. Record WNS >=0 ns,
