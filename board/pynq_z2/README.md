@@ -6,7 +6,7 @@ Target: **PYNQ-Z2 / Zynq XC7Z020-1CLG400C**, external PL clock **125 MHz** with 
 
 ## What is implemented
 
-- `rtl/top/multi_top.v` preserves the original scheduling interface. On this board-port branch, `rtl/pe_array/tile.v` uses a balanced 16-product reduction tree instead of a serial accumulator chain; the functional latency is unchanged, but new simulation and implementation results must verify the optimization.
+- `rtl/top/multi_top.v` preserves the original scheduling interface. On this board-port branch, `rtl/pe_array/tile.v` uses a **registered** 16-product reduction tree instead of a one-cycle serial accumulator chain. The N=16 tile now has six pipeline stages (one multiply, four reduction, one accumulate) instead of three; throughput remains one input beat/cycle. All regression tests and Vivado timing must be rerun.
 - Four parallel signed-INT8 16-product tiles, with the existing output-level dispatcher and tagging.
 - Four synchronous ROM reader instances, each with independent access to small initialized LeNet and SmallCNN operand memories.
 - First **8 LeNet L1 outputs (10 beats each)** and **8 SmallCNN S2 outputs (18 beats each)** from the existing `tb/*.mem` vectors, pre-checked against their integer golden references.
@@ -34,7 +34,7 @@ Pop-Location
 
 ### Recommended: clean timing-validation build
 
-After fetching the latest `pynq-z2-board-port` source, run `board/pynq_z2/rebuild_clean.tcl` with a **new directory** each time, to prevent stale incremental checkpoints and failed run-directory deletions from interfering with a changed RTL design. It checks that the optimized `tile.v` contains `sum <= adder_tree[1];`, creates a fresh Zynq project, builds and saves critical-path, clock-interaction, DRC, utilization and timing-summary reports, then returns an error if worst setup slack is negative. **Passing bitstream generation is not timing closure.**
+After fetching the latest `pynq-z2-board-port` source, run `board/pynq_z2/rebuild_clean.tcl` with a **new directory** each time, to prevent stale incremental checkpoints and failed run-directory deletions from interfering with a changed RTL design. It checks that the pipelined `tile.v` contains `pipelined_sum_root = partial_sum[1];`, creates a fresh Zynq project, builds and saves critical-path, clock-interaction, DRC, utilization and timing-summary reports, then returns an error if worst setup slack is negative. **Passing bitstream generation is not timing closure.**
 
 Example from Vivado Tcl Console (update paths as necessary):
 
@@ -75,7 +75,7 @@ If the `vivado` command is not on PATH, launch **Vivado Tcl Shell** or use the f
 
 ### Timing-signoff warning (December 2026)
 
-Vivado successfully generated a bitstream on XC7Z020, but the most recent user-supplied *pre-balanced-tree* implementation screenshot shows WNS -11.462 ns, TNS -5805.347 ns and 2,098 failing endpoints. It **does not meet 100 MHz timing** and is **not hardware-signoff evidence**. The updated balanced reduction tree has not yet been rebuilt and timing-verified. The original multi-network performance numbers must not be labeled as PYNQ-Z2 measured results until rerun. The board RTL now clocks the scheduler, synchronous ROM readers and scoreboard from the same 100 MHz MMCM output. Report and inspect the true worst timing path after rerunning implementation.
+Vivado successfully generated a bitstream on XC7Z020, but the most recent user-supplied *pre-balanced-tree* implementation screenshot shows WNS -11.462 ns, TNS -5805.347 ns and 2,098 failing endpoints. It **does not meet 100 MHz timing** and is **not hardware-signoff evidence**. A clean build of the earlier single-cycle balanced reduction still produced **WNS -11.529 ns**. Its worst path, from `accelerator/tl[1].u/p_reg[8][1]` to `sum_reg[19]`, was 21.503 ns (34 levels), showing that a balanced combinational expression alone did not break the critical path. The **new registered** reduction pipeline has not yet been synthesized, routed or timing-verified. The original multi-network performance numbers must not be labeled as PYNQ-Z2 measured results until rerun. New regression tests for the pipelined MAC and PYNQ board demo are available in `.github/workflows/pynq-z2-rtl.yml`; CI has not yet reported results. The board RTL now clocks the scheduler, synchronous ROM readers and scoreboard from the same 100 MHz MMCM output. Report and inspect the true worst timing path after rerunning implementation.
 
 **No UART data output** is implemented by this first board-level wrapper. The built-in USB-UART is PS-connected; the board-level RTL uses LEDs and optional ILA instead.
 
