@@ -24,6 +24,18 @@ sim pe_array pe_array_tb rtl/pe_array/tile.v rtl/pe_array/pe_array.v tb/pe_array
 sim conv1 conv1_tb rtl/pe_array/tile.v tb/conv1_tb.v
 sim long_beat multi_top_long_beat_tb rtl/pe_array/tile.v rtl/top/multi_top.v tb/multi_top_long_beat_tb.v
 sim edf multi_top_tb rtl/pe_array/tile.v rtl/top/multi_top.v tb/multi_top_tb.v
+
+# Test registered arrival eligibility at zero, one and nonzero release times.
+for timing in "0 1" "1 2" "3 7"; do
+  read -r release_a release_b <<< "$timing"
+  echo "===== EDF arrival boundary: A=$release_a B=$release_b ====="
+  iverilog -g2012 -Wall -s multi_top_tb \
+    -Pmulti_top_tb.ARR_A="$release_a" \
+    -Pmulti_top_tb.ARR_B="$release_b" \
+    -o "$OUT/edf_release.vvp" rtl/pe_array/tile.v \
+    rtl/top/multi_top.v tb/multi_top_tb.v
+  vvp "$OUT/edf_release.vvp"
+done
 echo "===== Static 2+2 (bit-exact; deadline misses allowed) ====="
 iverilog -g2012 -Wall -s multi_top_tb -Pmulti_top_tb.SPLIT=2 -o "$OUT/static.vvp" rtl/pe_array/tile.v rtl/top/multi_top.v tb/multi_top_tb.v
 vvp "$OUT/static.vvp"
