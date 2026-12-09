@@ -21,7 +21,7 @@ module layer_tb;
   initial begin
     if (!$value$plusargs("NOUT=%d", nout) || !$value$plusargs("BEATS=%d", beats) ||
         !$value$plusargs("FA=%s", fa) || !$value$plusargs("FW=%s", fw) ||
-        !$value$plusargs("FE=%s", fe)) begin $display("missing plusargs"); $finish; end
+        !$value$plusargs("FE=%s", fe)) begin $fatal(1, "missing plusargs"); end
     $readmemh(fa, ma); $readmemh(fw, mw); $readmemh(fe, me);
     repeat (3) @(negedge clk); rst = 0;
     for (o = 0; o < nout; o = o + 1)
@@ -31,9 +31,9 @@ module layer_tb;
         in_valid = 1; in_first = (b == 0); in_last = (b == beats-1);
       end
     @(negedge clk); in_valid = 0;
-    repeat (6) @(negedge clk);
+    repeat (12) @(negedge clk);
     if (errors == 0 && chk == nout) $display("PASS: %0d outputs x %0d beats", chk, beats);
-    else $display("FAIL: errors=%0d outputs=%0d/%0d", errors, chk, nout);
+    else $fatal(1, "FAIL: errors=%0d outputs=%0d/%0d", errors, chk, nout);
     $finish;
   end
 endmodule
