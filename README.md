@@ -2,6 +2,8 @@
 
 **A Verilog-based, INT8 CNN accelerator that shares a 64-MAC processing-element array between LeNet-5 and SmallCNN using deadline-aware scheduling.**
 
+> **Artix-7 timing-fix branch:** This branch replaces the original 3-stage MAC with a registered 6-stage reduction pipeline. Simulations passed [GitHub Actions run #48289155930](https://github.com/chaitanyapilane/fpga_cnn_project/actions/runs/48289155930). **The revised RTL has not yet passed Vivado place-and-route or 100 MHz timing closure.** Original results on `main` are preserved as the historical baseline.
+
 The project investigates whether dynamically allocating FPGA compute tiles according to **Earliest-Deadline-First (EDF)** priorities can improve deadline satisfaction compared with fixed tile partitioning. The repository includes PyTorch models, quantization scripts, integer golden vectors, synthesizable RTL, testbenches, a cycle-level scheduling model, and Xilinx 7-series synthesis reports.
 
 > **Implementation scope:** The full-network accuracy figures are measured in software. The synthesizable `multi_top` validates **concurrent representative CNN layers** (LeNet layer L1 and SmallCNN layer S2), not a complete end-to-end implementation of both CNNs on the FPGA. The standalone chunk-level scheduler and the per-output dispatcher use similar EDF priority rules but are not the same integrated controller.
@@ -57,13 +59,18 @@ External activation / weight data (testbench memory or external ports)
 - **Tag FIFOs:** Each tile records `{job, output_index}` to return results to the correct workload without mixing outputs.
 - **Verification:** The testbenches compare generated values with integer golden vectors and check for missing/duplicate results.
 
-### Three-stage MAC pipeline
+### Registered six-stage MAC pipeline (this branch)
 
 | Stage | Function |
 |---|---|
-| 1 — Multiply | Sixteen signed 8-bit activation–weight pairs generate sixteen 16-bit products |
-| 2 — Reduce | Adder tree produces a wider partial sum |
-| 3 — Accumulate | 32-bit accumulation with `in_first` / `in_last` control and `out_valid` output |
+| 1 — Multiply | 16 signed 8×8 products registered independently |
+| 2 — Reduce | 8 registered pair sums |
+| 3 — Reduce | 4 registered sums |
+| 4 — Reduce | 2 registered sums |
+| 5 — Reduce | 1 registered 20-bit signed sum |
+| 6 — Accumulate | 32-bit accumulation and tagged output |
+
+The balanced reduction uses explicit flip-flops at each level. Beat-valid / first / last flags are delayed alongside the data. The original synthesis showed a 34-level combinational path with **WNS -9.216 ns at 100 MHz** (before placement/routing), so a balanced *combinational* adder alone was insufficient. The updated pipeline has passed Icarus RTL simulation but needs a new Vivado implementation run.
 
 For a dot product of length *K*, the tile requires **ceil(K/16)** beats, padding the final beat if needed.
 
@@ -143,10 +150,14 @@ The synthesizable `multi_top` testbench uses LeNet **L1** (1,024 outputs) and Sm
 | `tb/multi_tb.v` | Behavioral concurrent-layer model |
 | `tb/multi_top_tb.v` | 1,280 bit-exact, tagged outputs under multi-network dispatch |
 | `tb/scheduler_tb.v` | RTL deadline and static/EDF scheduler behavior |
+| `tb/multi_top_long_beat_tb.v` | 64-beat tagged output and signed arithmetic regression |
+| `scripts/verify_artix7.sh` | Full Icarus regression, including 9 exported layer datasets |
 
 ### D. Yosys resource utilization
 
 These numbers come from the **committed** `results/*_stat.txt` reports. They are `synth_xilinx` estimates, not post-route utilization.
+
+**Important:** These committed Yosys statistics are from the **original three-stage RTL** and have not been regenerated for this pipelined branch. Do not label them as optimized-six-stage utilization.
 
 | Module | DSP48E1 | FDRE registers | LUTs | CARRY4 |
 |---|---:|---:|---:|---:|
@@ -191,6 +202,25 @@ These Vivado figures and the Yosys estimates above refer to different tool runs/
 ├── results/              Architecture files and committed Yosys statistics
 └── docs/                 Graphviz source for the architecture illustration
 ~~~
+
+## Updated Artix-7 branch regression (2026-12-09)
+
+Icarus CI verified the corrected Verilog pipeline:
+
+| Test | Recorded result |
+|---|---|
+| MAC tile | 20/20 outputs bit exact |
+| Four tiles and owner protection | PASS |
+| LeNet conv1 | 3,456/3,456 correct |
+| 64-beat output | PASS |
+| Concurrent EDF | 1,280/1,280 bit exact; makespan **3,721 cycles** |
+| EDF latency | LeNet **2,572 / 3,000**; SmallCNN **3,720 / 4,000** — both deadlines met |
+| Static 2+2 baseline | 1,280/1,280 bit exact; LeNet deadline missed |
+| Exported LeNet and SmallCNN datasets | All 9 layer datasets PASS |
+
+Run `bash scripts/verify_artix7.sh` from Ubuntu. This simulation verifies integer dot products and representative concurrent layers only; it does **not** establish full-network FPGA inference or 100 MHz closure.
+
+For Vivado 2026.1 use `board/artix7/synth_ooc.tcl` and `board/artix7/artix7_ooc.xdc`; the 100 MHz clock is applied before synthesis. The module has large unconnected memory and result interfaces: an OOC checkpoint is **not** a board-programmable bitstream. Existing 3-stage Artix-7 Vivado OOC baseline measured 5,561 LUTs, 1,670 FFs, 4 DSP48E1 and 0 BRAM with WNS -9.216 ns. These values must not be attributed to the new RTL.
 
 ## Reproducing the project
 
