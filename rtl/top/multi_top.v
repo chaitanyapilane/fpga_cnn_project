@@ -12,6 +12,10 @@ module multi_top #(
   localparam MAX_BEATS = (BA > BB) ? BA : BB;
   localparam BEAT_W = MAX_BEATS > 1 ? $clog2(MAX_BEATS) : 1;
   reg [31:0] now;
+  // Register release-time eligibility one cycle before it is needed.
+  // This breaks the critical now -> four-tile arbitration -> cbeat reset path.
+  // The first eligible dispatch remains at now == ARR_A / ARR_B.
+  reg readyA, readyB;
   reg [10:0] nextA, nextB;
   reg [T-1:0]    busy, cjob;
   reg [T*11-1:0] cidx;
@@ -26,8 +30,8 @@ module multi_top #(
     nA = nextA; nB = nextB; take = 0; tjob = 0; tidx = 0;
     for (t = 0; t < T; t = t + 1) begin
       can = !busy[t] || (cbeat[t*BEAT_W +: BEAT_W] == (cjob[t] ? BB-1 : BA-1));
-      availA = (now >= ARR_A) && (nA < NA);
-      availB = (now >= ARR_B) && (nB < NB);
+      availA = readyA && (nA < NA);
+      availB = readyB && (nB < NB);
       if (SPLIT != 0) begin
         if (t < SPLIT) availB = 0; else availA = 0;
       end
@@ -44,9 +48,13 @@ module multi_top #(
   always @(posedge clk) begin
     if (rst) begin
       now <= 0; nextA <= 0; nextB <= 0;
+      readyA <= (ARR_A == 0);
+      readyB <= (ARR_B == 0);
       busy <= 0; cjob <= 0; cidx <= 0; cbeat <= 0;
     end else begin
       now <= now + 1; nextA <= nA; nextB <= nB;
+      if (ARR_A > 0 && now == ARR_A - 1) readyA <= 1'b1;
+      if (ARR_B > 0 && now == ARR_B - 1) readyB <= 1'b1;
       for (t = 0; t < T; t = t + 1) begin
         if (take[t]) begin
           busy[t] <= 1; cjob[t] <= tjob[t];
