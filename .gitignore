@@ -1,5 +1,31 @@
+# Python / generated model data
 venv/
+.venv/
 data/
-*.vcd
-sim
 __pycache__/
+*.py[cod]
+
+# Verilog simulation outputs
+*.vcd
+*.vvp
+*_sim
+*.out
+
+# Vivado and other FPGA tool build products
+.Xil/
+*.jou
+*.log
+*.wdb
+*.pb
+*.cache/
+*.gen/
+*.hw/
+*.runs/
+*.sim/
+*.srcs/
+*.Xil/
+build/
+artix7_reports/
+
+# Editors / temporary output
+.DS_Store
