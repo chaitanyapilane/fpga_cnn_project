@@ -21,10 +21,14 @@ jobs:
       - name: Install Icarus Verilog
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y iverilog
+          sudo apt-get install -y iverilog yosys
       - name: Python syntax and independent golden vector validation
         run: |
           python3 -m compileall -q scripts models
           python3 scripts/validate_golden.py
       - name: Execute complete Artix-7 testbench suite
         run: bash scripts/verify_artix7.sh
+      - name: Synthesize updated RTL for Xilinx 7-series using Yosys
+        run: |
+          yosys -Q -T -p "read_verilog rtl/pe_array/tile.v rtl/top/multi_top.v; synth_xilinx -top multi_top -flatten; stat" > "$RUNNER_TEMP/artix7_yosys.log"
+          tail -n 65 "$RUNNER_TEMP/artix7_yosys.log"
