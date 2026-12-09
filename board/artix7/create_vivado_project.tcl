@@ -88,7 +88,9 @@ foreach f $sched_mem {
     file copy -force -- $f [file join $scheduler_work [file tail $f]]
 }
 
-save_project
+# create_project and source/property commands update the persistent .xpr.
+# Preserve a separate reproducible Tcl manifest as a helpful backup.
+write_project_tcl -force [file join $project_dir recreate_project.tcl]
 puts "==============================================================="
 puts "Vivado project created: [file join $project_dir "$name.xpr"]"
 puts "RTL top: multi_top"
