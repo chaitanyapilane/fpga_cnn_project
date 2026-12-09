@@ -49,7 +49,6 @@ create_project -in_memory -part $part
 cd $generated
 read_verilog $rtl
 read_xdc [list $xdc]
-set_property top nexys_a7_cnn_demo [current_fileset]
 
 puts "=== SYNTHESIS ==="
 synth_design -top nexys_a7_cnn_demo -part $part
