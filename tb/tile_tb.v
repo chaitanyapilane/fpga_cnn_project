@@ -12,6 +12,7 @@ module tile_tb;
   reg signed [7:0] x, y;
 
   always @(posedge clk) if (out_valid) begin
+    if (chk >= 20) $fatal(1, "Unexpected extra tile result");
     if (out_sum !== expv[chk]) begin
       errors = errors + 1;
       $display("MISMATCH out %0d: got %0d expected %0d", chk, out_sum, expv[chk]);
@@ -35,7 +36,7 @@ module tile_tb;
       end
     end
     @(negedge clk); in_valid = 0;
-    repeat (6) @(negedge clk);
+    repeat (12) @(negedge clk);
     if (errors == 0 && chk == 20) $display("PASS: %0d outputs match", chk);
     else $fatal(1, "FAIL: errors=%0d outputs=%0d", errors, chk);
     $finish;
