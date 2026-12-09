@@ -23,10 +23,10 @@ if {![file isfile $tile_path]} {
 set fh [open $tile_path r]
 set tile_source [read $fh]
 close $fh
-if {[string first {sum <= adder_tree[1];} $tile_source] < 0} {
-    error "Optimized tile RTL not detected; update rtl/pe_array/tile.v from pynq-z2-board-port."
+if {[string first {pipelined_sum_root = partial_sum[1];} $tile_source] < 0} {
+    error "Registered reduction pipeline missing; update rtl/pe_array/tile.v from pynq-z2-board-port."
 }
-puts "VERIFIED: balanced adder tree RTL present in $tile_path"
+puts "VERIFIED: registered MAC reduction pipeline present in $tile_path"
 
 # create_project.tcl closes its project after saving it.
 source [file join $repo board pynq_z2 create_project.tcl]
