@@ -1,0 +1,41 @@
+name: PYNQ-Z2 RTL regression
+on:
+  push:
+    branches: [pynq-z2-board-port]
+  workflow_dispatch:
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilog simulator
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq iverilog
+
+      - name: MAC tile signed arithmetic and beat framing
+        run: |
+          iverilog -g2012 -s tile_tb -o /tmp/tile.vvp rtl/pe_array/tile.v tb/tile_tb.v
+          vvp /tmp/tile.vvp
+
+      - name: Four-tile idle and owner behavior
+        run: |
+          iverilog -g2012 -s pe_array_tb -o /tmp/pe.vvp rtl/pe_array/tile.v rtl/pe_array/pe_array.v tb/pe_array_tb.v
+          vvp /tmp/pe.vvp
+
+      - name: Long-beat scheduler and tags
+        run: |
+          iverilog -g2012 -s multi_top_long_beat_tb -o /tmp/long.vvp rtl/pe_array/tile.v rtl/top/multi_top.v tb/multi_top_long_beat_tb.v
+          vvp /tmp/long.vvp
+
+      - name: PYNQ-Z2 EDF board demonstration
+        run: |
+          iverilog -g2012 -s pynq_z2_demo_tb -o /tmp/edf.vvp rtl/pe_array/tile.v rtl/top/multi_top.v board/pynq_z2/rtl/pynq_z2_demo_top.v board/pynq_z2/tb/pynq_z2_demo_tb.v
+          (cd board/pynq_z2/data && vvp /tmp/edf.vvp)
+
+      - name: PYNQ-Z2 static split board demonstration
+        run: |
+          iverilog -g2012 -s pynq_z2_demo_tb -Ppynq_z2_demo_tb.SPLIT=2 -o /tmp/static.vvp rtl/pe_array/tile.v rtl/top/multi_top.v board/pynq_z2/rtl/pynq_z2_demo_top.v board/pynq_z2/tb/pynq_z2_demo_tb.v
+          (cd board/pynq_z2/data && vvp /tmp/static.vvp)
