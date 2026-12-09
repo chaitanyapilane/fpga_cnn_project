@@ -2,7 +2,7 @@
 
 **Status:** board-level design and scripts added; actual Vivado build, programming, and physical measurements are **NOT yet verified**. Original Artix-7 RTL/testbenches are preserved.
 
-Target: **PYNQ-Z2 / Zynq XC7Z020-1CLG400C**, external PL clock **125 MHz**, Vivado **2026.1**.
+Target: **PYNQ-Z2 / Zynq XC7Z020-1CLG400C**, external PL clock **125 MHz** with on-chip MMCM generating **100 MHz** for the compute fabric (the simulator bypasses the MMCM), Vivado **2026.1**.
 
 ## What is implemented
 
