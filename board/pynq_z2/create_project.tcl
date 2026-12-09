@@ -35,9 +35,9 @@ add_files -fileset sources_1 [list \
     "$repo/rtl/top/multi_top.v" \
     "$repo/board/pynq_z2/rtl/pynq_z2_demo_top.v"]
 foreach name {L1_a L1_w S2_a S2_w L1_exp S2_exp} {
-    add_files -fileset sources_1 "$repo/board/pynq_z2/data/${name}_demo.mem"
+    add_files -fileset sources_1 [list "$repo/board/pynq_z2/data/${name}_demo.mem"]
 }
-add_files -fileset constrs_1 "$repo/board/pynq_z2/pynq_z2.xdc"
+add_files -fileset constrs_1 [list "$repo/board/pynq_z2/pynq_z2.xdc"]
 set_property top pynq_z2_demo_top [get_filesets sources_1]
 set_property generic "SPLIT=$split" [get_filesets sources_1]
 update_compile_order -fileset sources_1
