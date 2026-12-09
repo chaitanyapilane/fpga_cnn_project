@@ -1,0 +1,38 @@
+name: Nexys A7 full-hardware CNN demo regression
+on:
+  push:
+    branches:
+      - feat/nexys-a7-hardware-demo-20261209
+  pull_request:
+    paths:
+      - 'board/nexys_a7/**'
+      - 'rtl/top/multi_top.v'
+      - '.github/workflows/nexys-a7-demo.yml'
+  workflow_dispatch:
+
+jobs:
+  hardware-demo-verilog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilog simulator
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y iverilog
+      - name: Generate deterministic on-chip ROMs
+        run: |
+          python3 -m py_compile board/nexys_a7/generate_demo_rom.py board/nexys_a7/verify_uart.py
+          python3 board/nexys_a7/generate_demo_rom.py
+          du -h board/nexys_a7/generated/lane*_rom.mem
+      - name: Verify full CNN hardware wrapper and UART on Icarus
+        run: |
+          cd board/nexys_a7/generated
+          iverilog -g2012 -s nexys_a7_demo_tb -o nexys_demo.vvp \
+            ../../../rtl/pe_array/tile.v \
+            ../../../rtl/top/multi_top.v \
+            ../nexys_a7_cnn_demo.v demo_rom_lanes.v ../nexys_a7_demo_tb.v
+          vvp nexys_demo.vvp
+      - name: Verify inherited golden-vector accelerator tests
+        run: |
+          bash scripts/verify_artix7.sh
