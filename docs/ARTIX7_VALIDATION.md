@@ -87,6 +87,43 @@ This script applies `artix7_ooc.xdc` before synthesis, runs `synth_design
 -mode out_of_context`, and writes reports and a synthesized checkpoint. It
 intentionally refuses to reuse an output directory.
 
+## Second Vivado 2026.1 OOC synthesis (Dec. 9, 2026)
+
+The user provided a second set of Vivado reports for the six-stage MAC
+revision **before** registered release-time dispatcher optimization. These
+reports are for `xc7a100tcsg324-1` under a 10.000 ns clock.
+
+| Metric | Original three-stage | Registered six-stage |
+|---|---:|---:|
+| WNS (ns) | -9.216 | -1.199 |
+| TNS (ns) | -620.595 | -42.038 |
+| Failing endpoints | 133 | 55 |
+| Slice LUTs | 5,561 | 504 |
+| Slice registers | 1,670 | 583 |
+| DSP48E1 | 4 | 96 |
+| BRAM tiles | 0 | 0 |
+
+The original 34-level `p_reg -> sum_reg` carry path has disappeared from
+the worst-path list. The new worst path is `now_reg[2]` to `cbeat_reg[15]/R`
+via the serial four-tile EDF arbitration. Its estimated synthesized data
+path is 10.558 ns (routing 7.568 ns, logic 2.990 ns) and WNS is -1.199ns.
+
+To remove the `now` counter comparator from that critical path, commit
+`68702f2` introduces registered `readyA` and `readyB` dispatch
+eligibility flags while preserving the original release cycles and EDF
+priority. Testbenches assert no dispatch occurs before its arrival cycle,
+including parameterized 0/1/staggered release times.
+
+The **registered-dispatcher** revision has not yet been rerun in Vivado.
+A third clean synthesis, then a fully integrated and routed board build,
+are necessary before claiming 100 MHz timing closure.
+
+The OOC report still contains 1,025 ports with no input delay and 240
+ports without output delay. DRC: 229 warnings (CFGBVS-1:1, DSP input
+pipelining DPIP-1:188, DSP output pipelining DPOP-1:4, DPOP-2:36);
+these are not 229 fatal errors and must be evaluated in the context of
+a real board-level integration.
+
 ## Outstanding items: DO NOT claim a completed FPGA board implementation
 
 1. Obtain new Vivado 2026.1 synthesis timing/utilization and report
