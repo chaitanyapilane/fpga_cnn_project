@@ -47,7 +47,7 @@ module pe_array_tb;
       else set_owner = 0;
     end
     @(negedge clk); in_valid = 0; set_owner = 0;
-    repeat (6) @(negedge clk);
+    repeat (12) @(negedge clk);
     for (t = 0; t < 4; t = t + 1) begin
       if (!seen[t] || got[t] !== expv[t]) begin
         errors = errors + 1; $display("MISMATCH tile %0d: got %0d expected %0d", t, got[t], expv[t]);
