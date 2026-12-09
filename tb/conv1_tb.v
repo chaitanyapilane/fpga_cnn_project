@@ -27,9 +27,9 @@ module conv1_tb;
         in_valid = 1; in_first = (b == 0); in_last = (b == 1);
       end
     @(negedge clk); in_valid = 0;
-    repeat (6) @(negedge clk);
+    repeat (12) @(negedge clk);
     if (errors == 0 && chk == 3456) $display("PASS: %0d conv1 outputs match PyTorch reference", chk);
-    else $display("FAIL: errors=%0d outputs=%0d", errors, chk);
+    else $fatal(1, "FAIL: errors=%0d outputs=%0d", errors, chk);
     $finish;
   end
 endmodule
