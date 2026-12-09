@@ -19,7 +19,9 @@ module tile #(parameter N = 16)(
   localparam integer RED_W = 16 + LEVELS;
 
   // Stage 1: independent signed 8x8 products.
-  reg signed [15:0] p [0:N-1];
+  // Ask Vivado to map the signed multiplies to DSP48E1 rather than LUTs.
+  // Actual inferred DSP count must be verified in the Vivado utilization report.
+  (* use_dsp = "yes" *) reg signed [15:0] p [0:N-1];
   genvar i;
   generate for (i = 0; i < N; i = i + 1) begin: products
     always @(posedge clk)
