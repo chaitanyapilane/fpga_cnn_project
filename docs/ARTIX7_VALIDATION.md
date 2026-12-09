@@ -194,14 +194,68 @@ delays and interface requirements must be included in any integrated
 board timing claim. Routed setup WNS must be nonnegative for the
 fully constrained design before claiming final 100 MHz closure.
 
+## Verified physical **out-of-context** implementation (user reports, Dec. 9, 2026)
+
+Vivado 2026.1, part `xc7a100tcsg324-1`, clock `core_clk` 10.000 ns,
+routed checkpoint `C:/Users/Public/Artix7_Impl_Reports_v2/artix7_post_route.dcp`.
+The following values were checked against the uploaded original stage reports:
+
+| Stage | Setup WNS (ns) | Hold WHS (ns) | Setup failing endpoints |
+|---|---:|---:|---:|
+| Synthesis | +0.109 | +0.202 | 0 |
+| `opt_design` | +0.108 | +0.202 | 0 |
+| `place_design` | +0.540 | +0.083 | 0 |
+| `phys_opt_design` | +0.540 | +0.083 | 0 |
+| `route_design` | **+0.420** | **+0.058** | **0 / 5,512** |
+
+Post-route setup TNS=0.000 ns, hold THS=0.000 ns, worst pulse-width
+slack +3.750 ns and no failing endpoints. The routed internal
+worst-setup path is `cbeat_reg[2]/C` (FDRE) to
+`tl[3].tq_reg_0_7_6_11/RAMA/WE` (RAMD32).
+Path delay 8.963 ns: 2.962 ns logic (33.0%) and 6.001 ns
+routed interconnect (67.0%); 12 logic levels.
+
+Post-route fabric resources: 501 LUTs (0.79%), 594 slice registers
+(0.47%), 96 DSP48E1 (40.0%), 0 BRAM tiles, 195 occupied slices
+(1.23%). The tag queue uses distributed RAM, not BRAM.
+
+Routing status: 4,207/4,207 *routable* nets fully routed, zero
+routing-error nets; 6,200 logical nets total, of which 1,993 do
+not need routing (including 1,262 implicitly routed ports).
+This is valid core OOC routing, not evidence that all top-level
+I/O signals were connected to FPGA package pins.
+
+Post-route DRC: **199 warnings** and no report-listed errors.
+CFGBVS-1 x1, DPIP-1 x189, DPOP-1 x4, DPOP-2 x4, RTSTAT-10 x1.
+RTSTAT-10 says 236 top-level output net bits have no routable
+loads: `m_addr[55:0]`, `res_tag[47:0]`,
+`res_val[127:0]`, `res_valid[3:0]`.
+Also, `check_timing` reports 1,025 top-level inputs without
+input delays and 240 top-level outputs without output delays.
+OOC clock source/partition pin information was not supplied in
+this flow, so board-level clock-skew and interface timing cannot
+be certified.
+
+**Validated conclusion:** The isolated accelerator successfully
+placed and routed and satisfied the reported **internal** 100 MHz
+timing constraints, with +0.420 ns post-route WNS. This is not
+a full board timing closure, a usable bitstream or a tested CNN
+hardware inference. The real next milestone is board-wrapper
+integration with a concrete activation/weight memory/streaming
+interface and proper board-specific clock, I/O and timing
+constraints, followed by fully constrained route and hardware
+testing.
+
 ## Outstanding items: DO NOT claim a completed FPGA board implementation
 
 1. **Completed:** Vivado 2026.1 synthesized 100 MHz clock constraint;
    report WNS +0.109ns and TNS 0.000ns, 521 LUT, 584 FF, 96 DSP48E1.
 2. Build an appropriate Nexys 4 board wrapper, memory interface and physical
    XDC pin constraints (there are more top-level data ports than board pins).
-3. Run place, route, DRC and post-route timing. Record WNS >=0 ns,
-   TNS=0 and no unconstrained relevant internal paths at 100 MHz.
+3. **Completed for OOC core only:** place, route and post-route timing;
+   setup WNS +0.420 ns, TNS 0 and 0 of 4,207 routable nets unrouted.
+   **Still pending for the complete board system:** constrain every relevant
+   external interface and rerun post-route timing with its real clock network.
 4. Verify full implementation against the integer model on physical hardware
    if board-level inference is intended.
 5. The `main` branch and the user's extra Ubuntu-only commits have not been
