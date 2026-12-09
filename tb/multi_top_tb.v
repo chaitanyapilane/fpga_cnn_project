@@ -22,6 +22,19 @@ module multi_top_tb #(parameter SPLIT = 0, ARR_A = 500, DL_A = 3000, ARR_B = 0, 
     else         begin ma[t*128 +: 128] <= aA[ad]; mw[t*128 +: 128] <= wA[ad]; end
   end
 
+  // Check release-time eligibility on the exact dispatch edge.
+  // A job must never be granted before its specified arrival cycle.
+  integer release_t;
+  always @(posedge clk) if (!rst) begin
+    for (release_t = 0; release_t < 4; release_t = release_t + 1)
+      if (dut.take[release_t]) begin
+        if (!dut.tjob[release_t] && dut.now < ARR_A)
+          $fatal(1, "Early LeNet dispatch: now=%0d arrival=%0d", dut.now, ARR_A);
+        if (dut.tjob[release_t] && dut.now < ARR_B)
+          $fatal(1, "Early SmallCNN dispatch: now=%0d arrival=%0d", dut.now, ARR_B);
+      end
+  end
+
   always @(posedge clk) if (!rst) begin
     for (t = 0; t < 4; t = t + 1) if (rv[t]) begin
       tg = rt[t*12 +: 12]; v = rval[t*32 +: 32]; idx = tg[10:0];
