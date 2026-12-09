@@ -54,7 +54,7 @@ module pynq_z2_demo_top #(
     .T(4), .SPLIT(SPLIT), .NA(NA), .BA(BA), .NB(NB), .BB(BB),
     .ARR_A(ARR_A), .ARR_B(ARR_B), .DL_A(DL_A), .DL_B(DL_B)
   ) accelerator (
-    .clk(clk125), .rst(rst), .m_job(m_job), .m_addr(m_addr),
+    .clk(clk_core), .rst(rst), .m_job(m_job), .m_addr(m_addr),
     .m_a(m_a), .m_w(m_w), .res_valid(res_valid),
     .res_tag(res_tag), .res_val(res_val)
   );
