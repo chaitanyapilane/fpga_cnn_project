@@ -44,7 +44,7 @@ module multi_tb #(parameter SPLIT = 0, ARR_A = 500, DL_A = 3000, ARR_B = 0, DL_B
     $display("  lenet    finish=%0d latency=%0d deadline=%0d  %0s", endA, endA - ARR_A, DL_A, missA ? "MISSED" : "met");
     $display("  smallcnn finish=%0d latency=%0d deadline=%0d  %0s", endB, endB - ARR_B, DL_B, missB ? "MISSED" : "met");
     if (errors == 0 && cntA == 1024 && cntB == 256) $display("  PASS: all 1280 outputs bit-exact");
-    else $display("  FAIL");
+    else $fatal(1, "FAIL: errors=%0d LeNet=%0d/1024 SmallCNN=%0d/256", errors, cntA, cntB);
     $finish;
   end
 endmodule
