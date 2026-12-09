@@ -25,6 +25,17 @@ sim conv1 conv1_tb rtl/pe_array/tile.v tb/conv1_tb.v
 sim long_beat multi_top_long_beat_tb rtl/pe_array/tile.v rtl/top/multi_top.v tb/multi_top_long_beat_tb.v
 sim edf multi_top_tb rtl/pe_array/tile.v rtl/top/multi_top.v tb/multi_top_tb.v
 
+# Check exact scheduler release cycles independently of CNN golden data.
+for timing in "0 0" "0 1" "1 0" "3 7" "500 0"; do
+  read -r release_a release_b <<< "$timing"
+  iverilog -g2012 -Wall -s multi_top_release_tb \
+    -Pmulti_top_release_tb.ARR_A="$release_a" \
+    -Pmulti_top_release_tb.ARR_B="$release_b" \
+    -o "$OUT/release.vvp" rtl/pe_array/tile.v \
+    rtl/top/multi_top.v tb/multi_top_release_tb.v
+  vvp "$OUT/release.vvp"
+done
+
 # Test registered arrival eligibility at zero, one and nonzero release times.
 for timing in "0 1" "1 2" "3 7"; do
   read -r release_a release_b <<< "$timing"
