@@ -11,6 +11,7 @@ module layer_tb;
   reg [8*64-1:0] fa, fw, fe;
 
   always @(posedge clk) if (out_valid) begin
+    if (chk >= nout) $fatal(1, "Unexpected extra layer output");
     if (out_sum !== me[chk]) begin
       errors = errors + 1;
       if (errors < 10) $display("MISMATCH out %0d: got %0d expected %0d", chk, out_sum, $signed(me[chk]));
@@ -22,7 +23,13 @@ module layer_tb;
     if (!$value$plusargs("NOUT=%d", nout) || !$value$plusargs("BEATS=%d", beats) ||
         !$value$plusargs("FA=%s", fa) || !$value$plusargs("FW=%s", fw) ||
         !$value$plusargs("FE=%s", fe)) begin $fatal(1, "missing plusargs"); end
-    $readmemh(fa, ma); $readmemh(fw, mw); $readmemh(fe, me);
+    if (nout <= 0 || beats <= 0 || nout * beats > 16384 || nout > 4096)
+      $fatal(1, "Invalid layer dimensions: NOUT=%0d BEATS=%0d", nout, beats);
+    // Restrict read range to actual vector count. Icarus otherwise warns
+    // because the shared TB arrays are sized for the largest layer.
+    $readmemh(fa, ma, 0, nout * beats - 1);
+    $readmemh(fw, mw, 0, nout * beats - 1);
+    $readmemh(fe, me, 0, nout - 1);
     repeat (3) @(negedge clk); rst = 0;
     for (o = 0; o < nout; o = o + 1)
       for (b = 0; b < beats; b = b + 1) begin
