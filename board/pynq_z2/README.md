@@ -6,7 +6,7 @@ Target: **PYNQ-Z2 / Zynq XC7Z020-1CLG400C**, external PL clock **125 MHz** with 
 
 ## What is implemented
 
-- Existing `rtl/pe_array/tile.v` and `rtl/top/multi_top.v` unchanged.
+- `rtl/top/multi_top.v` preserves the original scheduling interface. On this board-port branch, `rtl/pe_array/tile.v` uses a balanced 16-product reduction tree instead of a serial accumulator chain; the functional latency is unchanged, but new simulation and implementation results must verify the optimization.
 - Four parallel signed-INT8 16-product tiles, with the existing output-level dispatcher and tagging.
 - Four synchronous ROM reader instances, each with independent access to small initialized LeNet and SmallCNN operand memories.
 - First **8 LeNet L1 outputs (10 beats each)** and **8 SmallCNN S2 outputs (18 beats each)** from the existing `tb/*.mem` vectors, pre-checked against their integer golden references.
@@ -56,6 +56,10 @@ If the `vivado` command is not on PATH, launch **Vivado Tcl Shell** or use the f
 3. Program `pynq_z2_demo_top.bit` from the `impl_1` run.
 4. BTN1 resets/restarts; LD1 indicates running; LD2 indicates completed and correct/deadlines met; LD3 indicates mismatch, timeout or missed deadline.
 5. Confirm timing closure and resource fit from generated reports before treating the demonstration as validated.
+
+### Timing-signoff warning (December 2026)
+
+Vivado successfully generated a bitstream on XC7Z020, but the most recent user-supplied *pre-balanced-tree* implementation screenshot shows WNS -11.462 ns, TNS -5805.347 ns and 2,098 failing endpoints. It **does not meet 100 MHz timing** and is **not hardware-signoff evidence**. The updated balanced reduction tree has not yet been rebuilt and timing-verified. The original multi-network performance numbers must not be labeled as PYNQ-Z2 measured results until rerun. The board RTL now clocks the scheduler, synchronous ROM readers and scoreboard from the same 100 MHz MMCM output. Report and inspect the true worst timing path after rerunning implementation.
 
 **No UART data output** is implemented by this first board-level wrapper. The built-in USB-UART is PS-connected; the board-level RTL uses LEDs and optional ILA instead.
 
