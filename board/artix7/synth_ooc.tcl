@@ -30,7 +30,8 @@ create_project -in_memory -part $part
 
 read_verilog [list [file join $repo rtl pe_array tile.v] \
                    [file join $repo rtl top multi_top.v]]
-read_xdc [file join $repo board artix7 artix7_ooc.xdc]
+# read_xdc expects a Tcl LIST of files; [list ...] preserves spaces in paths.
+read_xdc [list [file join $repo board artix7 artix7_ooc.xdc]]
 
 synth_design -top multi_top -part $part -mode out_of_context
 if {[llength [get_clocks -quiet core_clk]] != 1} {
