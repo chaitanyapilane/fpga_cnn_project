@@ -43,4 +43,6 @@ set_property generic "SPLIT=$split" [get_filesets sources_1]
 update_compile_order -fileset sources_1
 puts "PYNQ-Z2 demo project: [current_project]"
 puts "FPGA: [get_property PART [current_project]]; policy: $policy (SPLIT=$split)"
-save_project_as pynq_z2_cnn $out -force
+# Project source registration is persisted when closing the created project.
+close_project
+puts "Project file: $out/pynq_z2_cnn.xpr"
