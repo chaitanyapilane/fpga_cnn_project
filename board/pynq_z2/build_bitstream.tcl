@@ -17,7 +17,7 @@ if {![string match "*Complete*" $impl_status]} {
     error "Implementation / bitstream failed; inspect impl_1 log."
 }
 open_run impl_1
-set reports [file join [file dirname [current_project]] pynq_z2_reports]
+set reports [file join [get_property DIRECTORY [current_project]] pynq_z2_reports]
 file mkdir $reports
 report_utilization -file "$reports/utilization.txt"
 report_timing_summary -file "$reports/timing_summary.txt"
