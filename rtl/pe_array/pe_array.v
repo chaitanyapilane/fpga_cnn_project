@@ -15,10 +15,12 @@ module pe_array #(parameter T = 4, N = 16)(
 
   genvar g;
   generate for (g = 0; g < T; g = g + 1) begin : t
-    reg [2:0] pipe;                              // in-flight beats
+    // Keep the tile busy until every registered pipeline stage drains.
+    localparam integer TILE_LATENCY = 2 + ((N > 1) ? $clog2(N) : 1);
+    reg [TILE_LATENCY-1:0] pipe;
     always @(posedge clk)
-      if (rst) pipe <= 3'b0;
-      else     pipe <= {pipe[1:0], in_valid[g]};
+      if (rst) pipe <= {TILE_LATENCY{1'b0}};
+      else     pipe <= (pipe << 1) | in_valid[g];
     // A bubble drains the pipeline but does not end the current dot product.
     reg accumulating;
     always @(posedge clk)
