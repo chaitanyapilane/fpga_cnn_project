@@ -33,7 +33,7 @@ module layer_tb;
     @(negedge clk); in_valid = 0;
     repeat (6) @(negedge clk);
     if (errors == 0 && chk == nout) $display("PASS: %0d outputs x %0d beats", chk, beats);
-    else $display("FAIL: errors=%0d outputs=%0d/%0d", errors, chk, nout);
+    else $fatal(1, "FAIL: errors=%0d outputs=%0d/%0d", errors, chk, nout);
     $finish;
   end
 endmodule
