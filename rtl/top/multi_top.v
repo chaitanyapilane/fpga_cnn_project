@@ -3,6 +3,7 @@ module multi_top #(
   parameter NA = 1024, BA = 10, NB = 256, BB = 18)(
   input  clk, rst,
   output [T-1:0]     m_job,
+  output [T-1:0]     m_req,    // active beat requested by each tile (external synchronous ROM)
   output [T*14-1:0]  m_addr,
   input  [T*128-1:0] m_a, m_w,
   output [T-1:0]     res_valid,
@@ -75,6 +76,7 @@ module multi_top #(
     wire        j  = cjob[g];
     wire [10:0] ix = cidx[g*11 +: 11];
     assign m_job[g]           = j;
+    assign m_req[g]           = busy[g];
     assign m_addr[g*14 +: 14] = j ? (ix * BB + bt) : (ix * BA + bt);
 
     reg v_d, f_d, l_d;
