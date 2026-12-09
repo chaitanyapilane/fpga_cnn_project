@@ -1,0 +1,34 @@
+name: Artix-7 BRAM integration self-test
+
+on:
+  push:
+    branches:
+      - feat/artix7-bram-selftest-20261209
+  pull_request:
+    paths:
+      - "board/artix7/bram_demo/**"
+      - "rtl/**"
+      - "scripts/verify_artix7_bram_demo.sh"
+  workflow_dispatch:
+
+jobs:
+  hardware-wrapper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog and Yosys
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y iverilog yosys
+      - name: Validate BRAM image and simulate full demo with assertions
+        run: |
+          python3 -m compileall -q board/artix7/bram_demo
+          bash scripts/verify_artix7_bram_demo.sh
+      - name: Verify original accelerator regression unchanged
+        run: bash scripts/verify_artix7.sh
+      - name: Structural synthesis of BRAM-connected accelerator
+        run: |
+          yosys -Q -T -p "read_verilog rtl/pe_array/tile.v rtl/top/multi_top.v board/artix7/bram_demo/rom128.v board/artix7/bram_demo/artix7_bram_demo_top.v; synth_xilinx -top artix7_bram_demo_top -family xc7; stat" > "$RUNNER_TEMP/bram_demo_yosys.log"
+          tail -n 75 "$RUNNER_TEMP/bram_demo_yosys.log"
+          grep -Eq "RAMB18E1|RAMB36E1" "$RUNNER_TEMP/bram_demo_yosys.log"
