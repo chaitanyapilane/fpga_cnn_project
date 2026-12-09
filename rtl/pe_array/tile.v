@@ -19,15 +19,31 @@ module tile #(parameter N = 16)(
     f1 <= in_first;  l1 <= in_last;
   end
 
-  // Stage 2: adder tree
+  // Stage 2: balanced parallel adder reduction.
+  // Previous sequential accumulation loop synthesized a cascade of N adders
+  // on the path into sum_reg. This binary tree has ceil(log2(N)) adder levels.
+  // Stage count, arithmetic width, valid/first/last timing stay unchanged.
+  localparam integer LEVELS = (N > 1) ? $clog2(N) : 0;
+  localparam integer LEAVES = (1 << LEVELS);
+  wire signed [19:0] adder_tree [1:2*LEAVES-1];
+  genvar k;
+  generate
+    for (k = 0; k < LEAVES; k = k + 1) begin: tree_leaf
+      if (k < N) begin: used
+        assign adder_tree[LEAVES+k] = {{4{p[k][15]}}, p[k]};
+      end else begin: pad
+        assign adder_tree[LEAVES+k] = 20'sd0;
+      end
+    end
+    for (k = 1; k < LEAVES; k = k + 1) begin: tree_node
+      assign adder_tree[k] = adder_tree[2*k] + adder_tree[2*k+1];
+    end
+  endgenerate
+
   reg signed [19:0] sum;
   reg v2, f2, l2;
-  integer j;
-  reg signed [19:0] s;
   always @(posedge clk) begin
-    s = 0;
-    for (j = 0; j < N; j = j + 1) s = s + p[j];
-    sum <= s;
+    sum <= adder_tree[1];
     v2 <= rst ? 1'b0 : v1;
     f2 <= f1;  l2 <= l1;
   end
