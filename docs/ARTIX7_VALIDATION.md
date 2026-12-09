@@ -162,6 +162,44 @@ pipelining DPIP-1:188, DSP output pipelining DPOP-1:4, DPOP-2:36);
 these are not 229 fatal errors and must be evaluated in the context of
 a real board-level integration.
 
+## Open complete corrected RTL project in Vivado 2026.1
+
+Use `board/artix7/create_vivado_project.tcl` to create an ordinary
+browsable GUI project with all six RTL sources, all Verilog testbenches,
+and the full `tb/*.mem` golden-vector datasets. It selects the
+synthesizable `multi_top` as design top and `multi_top_tb` as
+simulation top, and stages memory files into the XSim work directory
+so the existing $readmemh("tb/...") calls find them.
+
+In Ubuntu, update the corrected GitHub branch safely and copy to
+`C:/Users/Public/artix7_vivado_full` on Windows.
+
+In Vivado's Tcl Console, from a new session (a new output directory
+must not already exist):
+
+```tcl
+set repo {C:/Users/Public/artix7_vivado_full}
+set project_dir {C:/Users/Public/FPGA_CNN_Vivado_Project_v1}
+set argv [list $repo $project_dir]
+set argc [llength $argv]
+source "$repo/board/artix7/create_vivado_project.tcl"
+launch_simulation -mode behavioral
+run all
+```
+
+This project includes the *full FPGA RTL source hierarchy* and the
+selected golden-vector simulation. Python model/training files are
+preserved in the repository but are not Vivado synthesizable RTL.
+
+**Do not run an ordinary full-chip bitstream implementation of
+`multi_top`:** the activation/weight and result buses outnumber
+physical pins. For a proper accelerator *OOC* place-and-route study,
+use `implement_ooc.tcl` in a separate fresh run, then optionally
+`open_checkpoint` on `artix7_post_route.dcp` for the device view.
+This does not produce a valid board bitstream or connect external
+signals. Full board use requires a memory interface, specific board
+XDC and host communication/verification.
+
 ## Repeatable post-synthesis **OOC** physical implementation
 
 The included script `board/artix7/implement_ooc.tcl` calls the checked
