@@ -32,6 +32,22 @@ vvp ..\build\edf.vvp
 Pop-Location
 ```
 
+### Recommended: clean timing-validation build
+
+After fetching the latest `pynq-z2-board-port` source, run `board/pynq_z2/rebuild_clean.tcl` with a **new directory** each time, to prevent stale incremental checkpoints and failed run-directory deletions from interfering with a changed RTL design. It checks that the optimized `tile.v` contains `sum <= adder_tree[1];`, creates a fresh Zynq project, builds and saves critical-path, clock-interaction, DRC, utilization and timing-summary reports, then returns an error if worst setup slack is negative. **Passing bitstream generation is not timing closure.**
+
+Example from Vivado Tcl Console (update paths as necessary):
+
+```tcl
+set repo {C:/Users/chaitanya pilane/Downloads/pynq_z2_latest/fpga_cnn_project-pynq-z2-board-port}
+set build {C:/Users/chaitanya pilane/vivado_projects/pynq_z2_cnn_clean_v2}
+set argv [list $repo $build EDF]
+set argc [llength $argv]
+source "$repo/board/pynq_z2/rebuild_clean.tcl"
+```
+
+Inspect `$build/pynq_z2_reports/critical_paths.txt` and `timing_summary.txt`. Only program hardware after functional verification, DRC review, and nonnegative setup slack.
+
 ### Create the Vivado project
 
 From the repository root in PowerShell, with `vivado.bat` on PATH:
