@@ -33,6 +33,24 @@ jobs:
             ../../../rtl/top/multi_top.v \
             ../nexys_a7_cnn_demo.v demo_rom_lanes.v ../nexys_a7_demo_tb.v
           vvp nexys_demo.vvp
+      - name: Decode full UART byte stream and verify independently on host
+        run: |
+          cd board/nexys_a7/generated
+          iverilog -g2012 -s nexys_a7_uart_full_tb -o uart_full.vvp \
+            ../../../rtl/pe_array/tile.v \
+            ../../../rtl/top/multi_top.v \
+            ../nexys_a7_cnn_demo.v demo_rom_lanes.v ../nexys_a7_uart_full_tb.v
+          vvp uart_full.vvp
+          python3 - <<'PY'
+          from pathlib import Path
+          from sys import path
+          path.insert(0, str(Path.cwd().parents[2]))
+          from board.nexys_a7.verify_uart import MAGIC, FOOTER, verify_payload
+          stream = Path('uart_capture.bin').read_bytes()
+          assert stream.startswith(MAGIC), f'bad header {stream[:6]!r}'
+          assert stream.endswith(FOOTER), f'bad footer {stream[-5:]!r}'
+          verify_payload(stream[len(MAGIC):-len(FOOTER)])
+          PY
       - name: Verify inherited golden-vector accelerator tests
         run: |
           bash scripts/verify_artix7.sh
