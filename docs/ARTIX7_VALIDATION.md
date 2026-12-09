@@ -162,6 +162,38 @@ pipelining DPIP-1:188, DSP output pipelining DPOP-1:4, DPOP-2:36);
 these are not 229 fatal errors and must be evaluated in the context of
 a real board-level integration.
 
+## Repeatable post-synthesis **OOC** physical implementation
+
+The included script `board/artix7/implement_ooc.tcl` calls the checked
+100 MHz `synth_ooc.tcl` first, then runs `opt_design`,
+`place_design`, `phys_opt_design`, and `route_design`.
+It records stage checkpoints and post-opt/post-place/post-route
+timing, utilization, route status and DRC reports.
+
+Use the latest corrected branch on the Windows machine. In the
+Vivado Tcl Console run:
+
+```tcl
+set repo {C:/Users/Public/artix7_impl_v4}
+set out {C:/Users/Public/Artix7_Impl_Reports_v1}
+set argv [list $repo $out]
+set argc [llength $argv]
+source "$repo/board/artix7/implement_ooc.tcl"
+```
+
+Do not reuse `out`; the script refuses an existing output directory.
+If the flow fails, record the stage/error from the console and preserve
+the output folder for diagnosis rather than suppressing errors.
+
+**This is OOC module implementation only.** It does not instantiate
+physical memory, UART/AXI, or valid FPGA pin assignments for the
+wide `m_a`, `m_w`, `m_addr` and result interfaces. Outputs are
+a timing study and placed/routed checkpoint for this artificial
+OOC design, **not a board-programmable bitstream**. Relevant I/O
+delays and interface requirements must be included in any integrated
+board timing claim. Routed setup WNS must be nonnegative for the
+fully constrained design before claiming final 100 MHz closure.
+
 ## Outstanding items: DO NOT claim a completed FPGA board implementation
 
 1. **Completed:** Vivado 2026.1 synthesized 100 MHz clock constraint;
