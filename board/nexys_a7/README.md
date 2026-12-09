@@ -133,15 +133,51 @@ vvp nexys_demo.vvp
 The test checks the actual EDF address stream against the generator
 trace, all 1,280 bit-exact outputs and a UART header.
 
+## Validated local Vivado 2026.1 full-chip implementation (Dec. 9, 2026)
+
+User-provided complete console log confirms the **Nexys A7 full-chip**
+`nexys_a7_cnn_demo` ran `synth_design`, `opt_design`,
+`place_design`, `phys_opt_design`, `route_design`,
+`report_timing_summary`, `report_drc` and
+`write_bitstream` successfully on `xc7a100tcsg324-1` at
+a 10.000 ns clock period.
+
+- **Build v1**: routed setup WNS +0.090 ns; bitgen completed.
+- **Build v2**: routed setup WNS +0.105 ns;
+  route-estimated hold WHS +0.011 ns; setup TNS 0;
+  hold THS 0; zero unrouted or partially routed nets;
+  bitstream-generation prerequisite DRC **0 errors**.
+- Synthesis of the full-chip design inferred 112 RAMB36E1 and
+  92 DSP48E1 cells (roughly 83% of 135 BRAM tiles and 38% of
+  240 DSP blocks); obtain *routed* utilization from the saved
+  `post_route_utilization.txt` before publishing a final utilization claim.
+- v2 resulting file (confirmed by user's **local** Vivado log,
+  not uploaded as binary):
+  `C:/Users/Public/Nexys_A7_CNN_Build_v2/nexys_a7_cnn_demo.bit`.
+  The adjacent `routed.dcp`, `post_route_timing.txt`,
+  `post_route_drc.txt`, `methodology.txt` were also generated.
+
+**No FPGA hardware programming or physical UART readback has
+been demonstrated**. The full board pin timing, unconstrained
+paths, timing exceptions and methodology violations should be
+audited from the generated reports. Timing margin is narrow;
+the positive WNS applies to the reported constraints.
+Do not mark the hardware test COMPLETE or merge the draft PR
+until actual target board type is verified and the Windows
+serial verifier prints all 1280 outputs bit-exact with zero errors.
+
 ## Precise verification status
 
 1. **Verified previously:** standalone multi_top OOC synthesis, route
    and +0.420 ns routed WNS at 100 MHz; bit-exact RTL simulations.
 2. **New implementation:** board-specific wrapper, ROM dataset
    preprocessor, UART, host verifier, FPGA XDC and build flow.
-3. **Require evidence before claiming completion:** new RTL CI PASS,
-   real Vivado full-chip place/route WNS >=0 with no relevant DRC
-   errors, produced .bit file, actual on-board UART test PASS.
+3. **Verified Dec. 9, 2026 on user's machine:** Vivado full-chip
+   route WNS +0.105 ns at 100 MHz, 0 route errors, bitgen DRC
+   0 errors, and a generated .bit file in local build v2.
+4. **Still pending:** review the generated detailed timing/methodology
+   reports, verify actual Digilent board variant, program the FPGA,
+   and independently validate all 1280 physical UART results.
 
 Do not confuse the earlier OOC timing closure with final full-chip
 closure: very high BRAM utilization and memory routing can change
