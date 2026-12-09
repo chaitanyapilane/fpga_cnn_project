@@ -18,6 +18,7 @@ sim() {
   vvp "$OUT/$name.vvp"
 }
 
+sim mac mac_tb rtl/pe_array/mac.v tb/mac_tb.v
 sim tile tile_tb rtl/pe_array/tile.v tb/tile_tb.v
 sim pe_array pe_array_tb rtl/pe_array/tile.v rtl/pe_array/pe_array.v tb/pe_array_tb.v
 sim conv1 conv1_tb rtl/pe_array/tile.v tb/conv1_tb.v
