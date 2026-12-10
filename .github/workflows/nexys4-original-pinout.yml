@@ -1,0 +1,37 @@
+name: Original Nexys4 board pinout validation
+on:
+  push:
+    branches:
+      - feat/original-nexys4-board-20261210
+  pull_request:
+    paths:
+      - 'board/nexys4_original/**'
+      - '.github/workflows/nexys4-original-pinout.yml'
+  workflow_dispatch:
+
+jobs:
+  original-board-constraints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate original Nexys4-specific FPGA pin assignments
+        run: python3 board/nexys4_original/verify_board_pinout.py
+      - name: Validate Tcl grouping syntax
+        run: |
+          tclsh <<'TCL'
+          foreach file {board/nexys4_original/build_bitstream.tcl board/nexys4_original/nexys4_original_cnn_demo.xdc} {
+            set f [open $file r]
+            set src [read $f]
+            close $f
+            if {![info complete $src]} {
+              error "Incomplete Tcl block or quoting in $file"
+            }
+            puts "PASS: Tcl input grouping is complete in $file"
+          }
+          TCL
+      - name: Regenerate the original CNN operands
+        run: |
+          python3 board/nexys_a7/generate_demo_rom.py
+          test -s board/nexys_a7/generated/demo_rom_lanes.v
+          test -s board/nexys_a7/generated/lane0_rom.mem
