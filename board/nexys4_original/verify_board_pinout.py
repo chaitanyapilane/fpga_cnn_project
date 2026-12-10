@@ -27,9 +27,9 @@ def verify():
     for line in xdc.splitlines():
         if line.lstrip().startswith("#"):
             continue
-        m = re.search(r"PACKAGE_PIN\s+(\w+).*?\[get_ports\s+\{?([^}\]]+)\}?", line)
+        m = re.search(r"PACKAGE_PIN\s+(\w+).*?\[get_ports\s+(?:\{([^}]+)\}|([A-Za-z0-9_]+))\]", line)
         if m:
-            pin, net = m.group(1), m.group(2).strip()
+            pin, net = m.group(1), (m.group(2) or m.group(3)).strip()
             if net in pins:
                 raise AssertionError(f"Repeated XDC assignment to {net}")
             pins[net] = pin
