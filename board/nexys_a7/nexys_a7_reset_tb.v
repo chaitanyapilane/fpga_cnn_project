@@ -15,6 +15,7 @@ module nexys_a7_reset_tb;
           .LED(led), .UART_RXD_OUT(tx));
 
   initial begin
+    #1; // Avoid a time-zero race with register initialization in the DUT.
     // Power-on reset must be asserted even before the first clock.
     if (dut.rst !== 1'b1)
       $fatal(1, "Power-on reset not asserted");
