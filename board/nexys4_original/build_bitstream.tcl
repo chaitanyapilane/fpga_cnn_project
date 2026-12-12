@@ -75,6 +75,24 @@ report_timing -delay_type max -max_paths 20 -file [file join $out critical_paths
 report_drc -file [file join $out post_route_drc.txt]
 report_methodology -file [file join $out methodology.txt]
 
+# Fail this DSP-pipelining validation build if the actual mapped netlist
+# still contains unpipelined DSP inputs or the previous BRAM reset hazard.
+# These reports do not waive or lower any Vivado DRC severity.
+report_drc -checks [get_drc_checks DPIP-1] \
+    -name CNN_DSP_Input_Pipeline -file [file join $out post_route_dsp_pipeline.txt]
+set n_dpip [llength [get_drc_violations -name CNN_DSP_Input_Pipeline DPIP*]]
+puts "DPIP-1 violations after routing: $n_dpip"
+if {$n_dpip != 0} {
+    error "DPIP-1 still has $n_dpip unpipelined DSP input findings; inspect post_route_dsp_pipeline.txt before generating a bitstream."
+}
+report_drc -checks [get_drc_checks REQP-1839] \
+    -name CNN_BRAM_Reset -file [file join $out post_route_bram_reset.txt]
+set n_reqp [llength [get_drc_violations -name CNN_BRAM_Reset REQP*]]
+puts "REQP-1839 violations after routing: $n_reqp"
+if {$n_reqp != 0} {
+    error "REQP-1839 still has $n_reqp BRAM reset findings; inspect post_route_bram_reset.txt."
+}
+
 set setup_paths [get_timing_paths -delay_type max -max_paths 1]
 if {[llength $setup_paths] == 0} {error "No constrained setup path; refuse to write bitstream"}
 set setup_wns [get_property SLACK [lindex $setup_paths 0]]
