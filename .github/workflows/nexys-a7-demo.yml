@@ -33,6 +33,14 @@ jobs:
             ../../../rtl/top/multi_top.v \
             ../nexys_a7_cnn_demo.v demo_rom_lanes.v ../nexys_a7_demo_tb.v
           vvp nexys_demo.vvp
+      - name: Verify synchronous reset during active BRAM capture
+        run: |
+          cd board/nexys_a7/generated
+          iverilog -g2012 -s nexys_a7_reset_tb -o nexys_reset.vvp \
+            ../../../rtl/pe_array/tile.v \
+            ../../../rtl/top/multi_top.v \
+            ../nexys_a7_cnn_demo.v demo_rom_lanes.v ../nexys_a7_reset_tb.v
+          vvp nexys_reset.vvp
       - name: Decode full UART byte stream and verify independently on host
         run: |
           cd board/nexys_a7/generated

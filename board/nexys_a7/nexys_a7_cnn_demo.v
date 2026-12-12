@@ -20,8 +20,13 @@ module nexys_a7_cnn_demo #(
     output [3:0] LED,
     output UART_RXD_OUT
 );
+    // The pushbutton reset is asynchronous to CLK100MHZ. Sample assertion
+    // synchronously and delay release through three clocked stages.
+    // Using a synchronously reset pipeline prevents an async-reset flop
+    // from controlling the captured[*].results BRAM write enables
+    // (Vivado REQP-1839). CLK100MHZ must be running to assert reset.
     reg [2:0] rst_pipe = 3'b111;
-    always @(posedge CLK100MHZ or negedge CPU_RESETN) begin
+    always @(posedge CLK100MHZ) begin
         if (!CPU_RESETN) rst_pipe <= 3'b111;
         else rst_pipe <= {rst_pipe[1:0], 1'b0};
     end
